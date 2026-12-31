@@ -7,7 +7,7 @@ let key=found()||kept.get('pets.key'), seen=kept.get('pets.seen')||{tz:'America/
 const save=()=>kept.set('pets.box',box.length?box:null);
 const now=()=>dayIn(seen.tz);
 let day=now();
-$('list').innerHTML=PETS.map(p=>`<section style="background:var(${p.bg})">${p.art}<div><h2>${title(p)}</h2><div class="b">${p.items.map(([id,yes])=>`<button id="${id}" aria-label="${p.name}: ${yes}"><i><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5l4 4 8-9"/></svg></i><span><b>${yes}</b><small></small></span></button>`).join('')}</div></div></section>`).join('');
+$('list').innerHTML=PETS.map(p=>`<section style="background:var(${p.bg})">${p.art}<div><h2>${title(p)}</h2><div class="b">${p.items.map(([id,yes])=>`<button id="${id}" aria-label="${p.name}: ${yes}"><i>${TICK}</i><span><b>${yes}</b><small></small></span></button>`).join('')}</div></div></section>`).join('');
 const items=PETS.flatMap(p=>p.items);
 /* what the server has, plus what is still waiting to go */
 function checks(){
@@ -20,7 +20,7 @@ function draw(){
   $('date').textContent=longDay(day);
   $('list').hidden=!key||dead;
   $('list').style.display=!key||dead?'none':'contents';
-  if(!key||dead){$('msg').textContent=dead?'This link has been turned off. Ask for the new one.':'Open the link you were sent to see the checklist.';$('tip').hidden=true;return}
+  if(!key||dead){$('msg').textContent=dead?'This link has been turned off. If you still need it, ask for a new one.':'Open the link you were sent to see the checklist.';$('tip').hidden=true;return}
   const c=checks();
   for(const [id,,no] of items){
     $(id).setAttribute('aria-pressed',!!c[id]);

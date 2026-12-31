@@ -24,12 +24,12 @@
 <div id="home" hidden>
 <div class="pad" id="nudge" hidden><p id="why"></p><button class="main" id="on">Turn on alerts</button></div>
 <div class="pad top"><div class="bar"><h2 id="which"></h2><button id="today">Back to today</button></div></div>
-<div class="day" id="day"></div>
+<div class="day" id="day"></div><p class="pad note" id="daymsg" role="alert"></p>
 <div class="pad month"><div class="bar"><h2 id="month"></h2><span><button id="prev" aria-label="Month before">‹</button><button id="next" aria-label="Month after">›</button></span></div>
 <div class="cal" id="cal"></div><p class="note">Filled: all done. Orange ring: some done.</p></div>
 </div>
 <div id="settings" hidden>
-<div class="pad"><h2>The nanny’s link</h2><p>She opens it and taps. No sign-in. Send it only to her.</p><div class="row"><button class="main" id="send">Send link</button><button id="copy">Copy</button><button class="warn" id="renew">Make a new link</button></div><p class="note" id="linkmsg" role="status" style="margin:10px 0 0"></p></div><hr>
+<div class="pad"><h2>The nanny’s link</h2><p id="linkwhy"></p><div class="row"><button class="main" id="send">Send link</button><button id="copy">Copy</button><button class="warn" id="renew">Make a new link</button><button class="warn" id="revoke">Turn off access</button></div><p class="note" id="linkmsg" role="status" style="margin:10px 0 0"></p></div><hr>
 <div class="pad"><h2>Alerts</h2><p class="note" id="alertmsg" role="status"></p><div class="row"><button id="test" hidden>Send a test</button></div>
 <label class="sw">Tell me if something isn’t checked off<input type="checkbox" id="remind"></label>
 <label class="sw" id="hourrow">At<select id="hour"></select></label><p class="note" id="remindmsg" role="status"></p></div><hr>

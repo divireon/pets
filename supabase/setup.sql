@@ -3,7 +3,7 @@
 create table public.pets_config (
   id boolean primary key default true check (id),
   owner uuid not null references auth.users (id),
-  nanny_key text not null default encode(extensions.gen_random_bytes(18), 'hex'),
+  nanny_key text default encode(extensions.gen_random_bytes(18), 'hex'),
   push_secret text not null default encode(extensions.gen_random_bytes(32), 'hex'),
   vapid jsonb,
   tz text not null default 'America/Phoenix',
@@ -49,6 +49,7 @@ create or replace function private.pets_changed() returns trigger
 language plpgsql security definer set search_path = '' as $$
 declare c public.pets_config; n int; d date; late text;
 begin
+  if current_setting('pets.quiet', true) = 'on' then return null; end if; -- the owner's own checks
   select * into c from public.pets_config;
   d := coalesce(new.day, old.day);
   select 5 - count(*) into n from public.pets_checks where day = d;
@@ -120,6 +121,23 @@ create or replace function public.pets_dad_remind(is_on boolean, at_hour int) re
 begin perform private.pets_owner(); update public.pets_config set remind = is_on, remind_hour = at_hour, reminded_on = case when at_hour <> remind_hour then null else reminded_on end where id; end $$;
 create or replace function public.pets_dad_newlink() returns text language plpgsql security definer set search_path = '' as $$
 declare k text; begin perform private.pets_owner(); update public.pets_config set nanny_key = encode(extensions.gen_random_bytes(18), 'hex') where id returning nanny_key into k; return k; end $$;
+-- null = nobody but the owner has access
+create or replace function public.pets_dad_revoke() returns void language plpgsql security definer set search_path = '' as $$
+begin perform private.pets_owner(); update public.pets_config set nanny_key = null where id; end $$;
+-- the owner's own checks: no alert, and past days can be filled in
+create or replace function public.pets_dad_set(item text, day date, done boolean, at_ms bigint) returns void
+language plpgsql security definer set search_path = '' as $$
+declare t date;
+begin
+  perform private.pets_owner();
+  select (now() at time zone tz)::date into t from public.pets_config;
+  if day is null or day > t or day < t - 400 then raise exception 'day' using errcode = '22023'; end if;
+  perform set_config('pets.quiet', 'on', true);
+  -- a past day filled in later keeps the real time it was filled in; the page shows that as "Done"
+  if done then insert into public.pets_checks values (pets_dad_set.day, pets_dad_set.item, case when pets_dad_set.day = t then least(to_timestamp(at_ms / 1000.0), now()) else now() end) on conflict do nothing;
+  else delete from public.pets_checks p where p.day = pets_dad_set.day and p.item = pets_dad_set.item; end if;
+  perform set_config('pets.quiet', '', true);
+end $$;
 create or replace function public.pets_dad_alerts(endpoint text, p256dh text, auth text) returns void language plpgsql security definer set search_path = '' as $$
 begin
   perform private.pets_owner();
@@ -128,8 +146,8 @@ begin
     on conflict on constraint pets_subs_pkey do update set p256dh = excluded.p256dh, auth = excluded.auth; end if;
 end $$;
 create or replace function public.pets_dad_test() returns void language plpgsql security definer set search_path = '' as $$
-begin perform private.pets_owner(); perform private.pets_push('Alerts are on', 'You’ll hear about each check here.'); end $$;
+begin perform private.pets_owner(); perform private.pets_push('Alerts are on', 'Alerts from Pets will show up here.'); end $$;
 
-revoke all on function public.pets_list(text), public.pets_set(text, text, date, boolean, bigint), public.pets_dad(), public.pets_dad_remind(boolean, int), public.pets_dad_newlink(), public.pets_dad_alerts(text, text, text), public.pets_dad_test() from public, anon, authenticated;
+revoke all on function public.pets_list(text), public.pets_set(text, text, date, boolean, bigint), public.pets_dad(), public.pets_dad_remind(boolean, int), public.pets_dad_newlink(), public.pets_dad_revoke(), public.pets_dad_set(text, date, boolean, bigint), public.pets_dad_alerts(text, text, text), public.pets_dad_test() from public, anon, authenticated;
 grant execute on function public.pets_list(text), public.pets_set(text, text, date, boolean, bigint) to anon, authenticated;
-grant execute on function public.pets_dad(), public.pets_dad_remind(boolean, int), public.pets_dad_newlink(), public.pets_dad_alerts(text, text, text), public.pets_dad_test() to authenticated;
+grant execute on function public.pets_dad(), public.pets_dad_remind(boolean, int), public.pets_dad_newlink(), public.pets_dad_revoke(), public.pets_dad_set(text, date, boolean, bigint), public.pets_dad_alerts(text, text, text), public.pets_dad_test() to authenticated;

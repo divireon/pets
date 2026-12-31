@@ -59,9 +59,6 @@ button small{font-size:14px}
 .day section{grid-template-columns:76px minmax(0,1fr);padding-block:12px}
 .day section:last-of-type{padding-bottom:12px}
 .day h3{margin:0 0 4px;font-size:18px;font-weight:900}
-.day ul{list-style:none;margin:0;padding:0}
-.day li{display:flex;justify-content:space-between;gap:10px;padding:2px 0}
-.day li b{font-weight:800}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 label.sw{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:48px;font-weight:800}
 label.sw input{appearance:none;-webkit-appearance:none;flex:none;width:56px;height:34px;border-radius:17px;background:var(--line);margin:0;position:relative;transition:background .2s}
@@ -88,13 +85,19 @@ h2 small,h3 small{display:block;font-size:15px;font-weight:700;margin-top:2px;op
 .mine #gear,.mine #done{order:2;margin-left:auto}
 .mine .top{padding-block:0}
 .mine .top .bar{min-height:46px;margin:0}
-.day section{grid-template-columns:72px minmax(0,1fr);padding-block:11px}
-.day section:last-of-type{padding-bottom:11px}
+.day section{grid-template-columns:72px minmax(0,1fr);padding-block:8px}
+.day section:last-of-type{padding-bottom:8px}
 .day section>svg{height:63px}
-.day h3{margin:0 0 2px}
+.day h3{margin:0 0 5px;line-height:1.2}
 .day h3 small{display:inline;margin:0 0 0 7px}
-.day ul{display:flex;flex-wrap:wrap;gap:0 20px}
-.day li{padding:0;gap:7px}
+.day .b{grid-template-columns:1fr 1fr;gap:8px}
+.mine .day button{background:var(--card);width:100%;min-height:44px;padding:3px 10px;gap:9px;justify-content:flex-start;border-radius:13px}
+.mine .day [aria-pressed=true]{background:var(--ink)}
+.day button i{width:24px;height:24px;border-width:2.5px}
+.day button i svg{width:13px}
+.day button b{font-size:15px;line-height:1.15}
+.day button small{display:block;font-size:13px;line-height:1.2;white-space:nowrap}
+#daymsg{margin:0;padding-block:8px 0}
 .mine .month{padding-block:8px 6px}
 .mine .month .bar{margin:0}
 .cal{gap:0 3px}
