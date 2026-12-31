@@ -20,6 +20,29 @@ $('form').onsubmit=async e=>{
   catch(x){$('err').textContent=x.status===0?'No connection. Try again in a moment.':x.status===400?'That email or password isn’t right.':x.status===429?'Too many tries. Wait a minute, then try again.':'Couldn’t sign in. Try again.'}
   b.disabled=false;
 };
+/* ---- forgotten password: Supabase emails a link that comes back here with a short-lived sign-in after the # ---- */
+let back=null,backErr='';
+{const h=new URLSearchParams(location.hash.slice(1));
+if(h.get('type')==='recovery'&&h.get('access_token'))back={access_token:h.get('access_token'),refresh_token:h.get('refresh_token'),expires_in:+h.get('expires_in')||3600};
+else if(h.get('error'))backErr='That reset link has expired or was already used. Tap Forgot password to get a new one.';
+if(back||backErr)history.replaceState(null,'',location.pathname)}
+$('forgot').onclick=async()=>{
+  const e=$('email');if(!e.value.trim()||!e.checkValidity()){$('err').textContent='Type your email above first.';e.focus();return}
+  $('forgot').disabled=true;$('err').textContent='';
+  try{await ask('/auth/v1/recover?redirect_to='+encodeURIComponent(location.origin+location.pathname),{email:e.value.trim()});$('err').textContent='If that’s your Gym Log email, a reset link is on its way. Check your junk folder too.'}
+  catch(x){$('err').textContent=x.status===0?'No connection. Try again in a moment.':x.status===429?'A link was just sent. Wait a few minutes before asking for another.':'Couldn’t send the email. Try again later.'}
+  $('forgot').disabled=false;
+};
+$('show').onchange=()=>{$('newpass').type=$('show').checked?'text':'password'};
+$('newform').onsubmit=async e=>{
+  e.preventDefault();const b=$('newform').querySelector('button');b.disabled=true;$('newerr').textContent='';
+  try{await ask('/auth/v1/user',{password:$('newpass').value},back.access_token,'PUT');keep(back);back=null;$('newpass').value='';draw();await load();await alerts()}
+  catch(x){
+    if([401,403].includes(x.status)){back=null;$('err').textContent='That reset link has expired. Tap Forgot password to get a new one.';draw()}
+    else $('newerr').textContent=x.status===0?'No connection. Try again in a moment.':x.code==='same_password'?'That’s already your password. You can use it to sign in.':x.code==='weak_password'?'That password is too easy to guess. Try a longer one.':'Couldn’t save it. Try again.';
+  }
+  b.disabled=false;
+};
 /* ---- data ---- */
 async function load(){
   if(!auth)return;
@@ -32,7 +55,8 @@ const step=(m,n)=>{const [y,k]=m.split('-').map(Number),x=new Date(y,k-1+n,1);re
 /* ---- drawing ---- */
 let shownToday='';
 function draw(){
-  $('login').hidden=!!auth;$('home').hidden=!auth||!d;
+  $('reset').hidden=!back;$('login').hidden=!!auth||!!back;$('home').hidden=!auth||!d||!!back;
+  if(back){$('msg').textContent='';return}
   if(!auth){$('msg').textContent='';return}
   if(!d){$('msg').textContent=down?'Can’t reach the checklist. Trying again.':'Loading…';return}
   const today=dayIn(d.tz),m=byDay();
@@ -105,7 +129,8 @@ $('out').onclick=async()=>{
   const a=auth?.a;forget();if(a)ask('/auth/v1/logout?scope=local',{},a).catch(()=>{});
 };
 /* ---- start ---- */
-offline('../');
+offline('../',()=>!!back);
+if(backErr)$('err').textContent=backErr;
 draw();
 const fresh=async()=>{await load();await alerts()};
 fresh().then(async()=>{try{if(auth&&Notification.permission==='granted'){const s=await sub();if(s)await tell(s)}}catch{}});

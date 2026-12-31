@@ -12,11 +12,11 @@ const dayIn=(tz,t=Date.now())=>new Intl.DateTimeFormat('en-CA',{timeZone:tz,year
 const clock=(t,tz)=>new Date(+t).toLocaleTimeString('en-US',{timeZone:tz,hour:'numeric',minute:'2-digit'});
 const longDay=d=>new Date(d+'T12:00').toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
 /* throws {status:0} when there is no connection */
-async function ask(path,body,token){
+async function ask(path,body,token,method='POST'){
   let r;
-  try{r=await fetch(API+path,{method:'POST',headers:{apikey:PUB,'Content-Type':'application/json',...(token&&{Authorization:'Bearer '+token})},body:JSON.stringify(body),signal:AbortSignal.timeout(12000)})}catch{throw {status:0}}
+  try{r=await fetch(API+path,{method,headers:{apikey:PUB,'Content-Type':'application/json',...(token&&{Authorization:'Bearer '+token})},body:JSON.stringify(body),signal:AbortSignal.timeout(12000)})}catch{throw {status:0}}
   const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch{}
-  if(!r.ok)throw {status:r.status,code:j?.code};
+  if(!r.ok)throw {status:r.status,code:j?.error_code||j?.code,msg:j?.msg};
   return j;
 }
 const rpc=(n,b,token)=>ask('/rest/v1/rpc/'+n,b,token);

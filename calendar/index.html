@@ -18,7 +18,9 @@
 <header><h1>Pets</h1><p id="msg" role="status"></p></header>
 <main>
 <div class="pad" id="login" hidden><p>Sign in with your Gym Log email and password.</p>
-<form id="form"><label>Email<input id="email" type="email" autocomplete="username" required></label><label>Password<input id="pass" type="password" autocomplete="current-password" required></label><button class="main">Sign in</button><p class="note" id="err" role="alert"></p></form></div>
+<form id="form"><label>Email<input id="email" type="email" autocomplete="username" required></label><label>Password<input id="pass" type="password" autocomplete="current-password" required></label><button class="main">Sign in</button><p class="note" id="err" role="alert"></p><button type="button" id="forgot">Forgot password</button></form></div>
+<div class="pad" id="reset" hidden><h2>Choose a new password</h2><p>You’ll use it for Gym Log too.</p>
+<form id="newform"><input id="who" type="email" autocomplete="username" hidden><label>New password<input id="newpass" type="password" autocomplete="new-password" minlength="8" required></label><label class="sw">Show password<input type="checkbox" id="show"></label><button class="main">Save password</button><p class="note" id="newerr" role="alert"></p></form></div>
 <div id="home" hidden>
 <div class="pad" id="nudge" hidden><p id="why"></p><button class="main" id="on">Turn on alerts</button></div>
 <div class="pad"><div class="bar"><h2 id="month"></h2><span><button id="prev" aria-label="Month before">‹</button><button id="next" aria-label="Month after">›</button></span></div>
