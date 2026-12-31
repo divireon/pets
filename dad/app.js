@@ -77,7 +77,7 @@ async function alerts(){
   if(ios&&!installed)st='install';else if(!can)st='none';else if(Notification.permission==='denied')st='blocked';
   else if(Notification.permission==='granted'&&await sub().catch(()=>null))st='on';
   $('nudge').hidden=!(st==='off'||st==='install');$('on').hidden=st!=='off';
-  $('why').textContent=st==='install'?'To get alerts, add this page to your Home Screen first: tap Share, then Add to Home Screen. Then open it from there.':'Get an alert each time the nanny checks something off.';
+  $('why').textContent=st==='install'?'To get alerts, add this page to your Home Screen first: tap the menu button beside the web address, then Share, then Add to Home Screen (it may be under View More). Then open it from there.':'Get an alert each time the nanny checks something off.';
   $('test').hidden=st!=='on';
   $('alertmsg').textContent={on:'Alerts are on for this phone.',off:'Alerts are off for this phone.',install:'Alerts work once this is on your Home Screen.',none:'This browser can’t show alerts.',blocked:'Alerts are blocked. Turn them on in Settings, under Notifications, then Pets.'}[st];
 }
