@@ -5,7 +5,7 @@
 const found=()=>(/^#([0-9a-f]{36})$/.exec(location.hash)||[])[1];
 /* #try is the owner's preview, shown inside the calendar page: starts from today's real list, sends and saves nothing */
 const trying=location.hash==='#try';
-let key=found()||kept.get('pets.key'), seen=kept.get('pets.seen')||{tz:'America/Phoenix',day:'',checks:{}}, box=kept.get('pets.box')||[], sending=null, dead=false, late=false, running=false, again=false;
+let key=found()||kept.get('pets.key'), seen=kept.get('pets.seen')||{tz:'America/Phoenix',day:'',checks:{}}, box=kept.get('pets.box')||[], dead=false, late=false, running=false, again=false;
 if(trying){
   const d=kept.get('pets.dad')||{tz:'America/Phoenix',checks:[]},t=dayIn(d.tz);
   key='try';box=[];seen={tz:d.tz,day:t,checks:Object.fromEntries(d.checks.filter(c=>c[0]===t).map(c=>[c[1],c[2]])),last:d.checks.filter(c=>c[1]===ALT&&c[0]<t).map(c=>c[0]).sort().at(-1)};
@@ -46,7 +46,7 @@ function tap(id){
   const c=checks(),done=!c[id];
   if(done&&id===ALT&&resting(c,fedBefore())&&!confirm('Coco was fed yesterday and eats every other day. Check it off anyway?'))return;
   const i=box.findLastIndex(o=>o.item===id&&o.day===day);
-  if(i>=0&&box[i]!==sending&&box[i].done!==done)box.splice(i,1); // not sent yet, so just take it back
+  if(i>=0&&!box[i].sent&&box[i].done!==done)box.splice(i,1); // never sent, so just take it back
   else box.push({item:id,day,done,at:Date.now()});
   save();draw();sync();
 }
@@ -60,10 +60,10 @@ async function sync(){
     do{
       again=false;
       while(box.length){
-        const o=sending=box[0];
+        const o=box[0];o.sent=1;save(); // even a failed try may have reached the server
         try{await rpc('pets_set',{k:key,item:o.item,day:o.day,done:o.done,at_ms:o.at})}
         catch(e){if(!(e.status===400))throw e} // too old to count: let it go
-        box.shift();sending=null;
+        box.shift();
         if(seen.day!==o.day&&o.day===day)seen={...seen,last:seen.checks[ALT]?seen.day:seen.last,day:o.day,checks:{}};
         if(seen.day===o.day){if(o.done)seen.checks[o.item]??=o.at;else delete seen.checks[o.item]}
         save();kept.set('pets.seen',seen);
@@ -74,7 +74,7 @@ async function sync(){
     late=false;
   }catch(e){
     if(e?.code==='28000')dead=true;else late=true;
-  }finally{clearTimeout(slow);sending=null;running=false;draw()}
+  }finally{clearTimeout(slow);running=false;draw()}
 }
 function start(){
   if(trying){draw();return}

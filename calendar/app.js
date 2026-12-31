@@ -3,7 +3,7 @@
 {
 let auth=kept.get('pets.auth'), d=auth&&kept.get('pets.dad'), pick='', month='', down=false, renewing=null;
 /* checks on their way to the server, and a count of saves so an older answer never undoes a newer tap */
-const wait=new Map();let saves=0;
+const wait=new Map();let saves=0,asked=0,shown=0;
 /* ---- signing in ---- */
 const keep=j=>{auth={a:j.access_token,r:j.refresh_token,x:Date.now()+(j.expires_in||3600)*1000};kept.set('pets.auth',auth)};
 function forget(){auth=d=null;kept.set('pets.auth',null);kept.set('pets.dad',null);pick='';draw()}
@@ -21,33 +21,12 @@ $('form').onsubmit=async e=>{
   catch(x){$('err').textContent=x.status===0?'No connection. Try again in a moment.':x.status===400?'That email or password isn’t right.':x.status===429?'Too many tries. Wait a minute, then try again.':'Couldn’t sign in. Try again.'}
   b.disabled=false;
 };
-/* ---- forgotten password: Supabase emails a link that comes back here with a short-lived sign-in after the # ---- */
-let back=null,backErr='';
-{const h=new URLSearchParams(location.hash.slice(1));
-if(h.get('type')==='recovery'&&h.get('access_token'))back={access_token:h.get('access_token'),refresh_token:h.get('refresh_token'),expires_in:+h.get('expires_in')||3600};
-else if(h.get('error'))backErr='That reset link has expired or was already used. Tap Forgot password to get a new one.';
-if(back||backErr)history.replaceState(null,'',location.pathname)}
-$('forgot').onclick=async()=>{
-  const e=$('email');if(!e.value.trim()||!e.checkValidity()){$('err').textContent='Type your email above first.';e.focus();return}
-  $('forgot').disabled=true;$('err').textContent='';
-  try{await ask('/auth/v1/recover?redirect_to='+encodeURIComponent(location.origin+location.pathname),{email:e.value.trim()});$('err').textContent='If that’s your Gym Log email, a reset link is on its way. Check your junk folder too.'}
-  catch(x){$('err').textContent=x.status===0?'No connection. Try again in a moment.':x.status===429?'A link was just sent. Wait a few minutes before asking for another.':'Couldn’t send the email. Try again later.'}
-  $('forgot').disabled=false;
-};
-$('show').onchange=()=>{$('newpass').type=$('show').checked?'text':'password'};
-$('newform').onsubmit=async e=>{
-  e.preventDefault();const b=$('newform').querySelector('button');b.disabled=true;$('newerr').textContent='';
-  try{await ask('/auth/v1/user',{password:$('newpass').value},back.access_token,'PUT');keep(back);back=null;$('newpass').value='';draw();await load();await alerts()}
-  catch(x){
-    if([401,403].includes(x.status)){back=null;$('err').textContent='That reset link has expired. Tap Forgot password to get a new one.';draw()}
-    else $('newerr').textContent=x.status===0?'No connection. Try again in a moment.':x.code==='same_password'?'That’s already your password. You can use it to sign in.':x.code==='weak_password'?'That password is too easy to guess. Try a longer one.':'Couldn’t save it. Try again.';
-  }
-  b.disabled=false;
-};
 /* ---- data ---- */
 async function load(){
   if(!auth)return;
-  try{let v,j;do{v=saves;j=await call('pets_dad')}while(v!==saves);if(!auth)return;d=j;kept.set('pets.dad',d);down=false}
+  const n=++asked;
+  try{let v,j;do{v=saves;j=await call('pets_dad')}while(v!==saves);if(!auth||n<shown)return;shown=n;d=j; // answers can arrive out of order
+  kept.set('pets.dad',d);down=false}
   catch(e){if(e.code==='28000'){forget();$('err').textContent='This account can’t open the pet calendar.';return}down=true}
   draw();
 }
@@ -68,33 +47,33 @@ async function tap(id){
   try{
     await call('pets_dad_set',{item:id,day,done,at_ms:w.at});saves++;
     if(d){d.checks=d.checks.filter(c=>c[0]!==day||c[1]!==id);if(done)d.checks.push([day,id,w.at]);kept.set('pets.dad',d)}
-  }catch{$('daymsg').textContent='Couldn’t save that. Check your connection and tap it again.'}
+  }catch{$('daymsg').textContent='Couldn’t save that. Check your connection and tap it again.';load()}
   wait.delete(k);draw();
 }
 $('day').onclick=e=>{const b=e.target.closest('button');if(b)tap(b.id)};
 /* ---- drawing ---- */
-let drawn='',shownToday='',inSet=false,wasAt=0;
+let drawn='',calDrawn='',shownToday='',inSet=false,wasAt=0;
 const turn=on=>{if(on)wasAt=scrollY;inSet=on;draw();scrollTo(0,on?0:wasAt);$(on?'done':'gear').focus({preventScroll:true})};
 $('gear').onclick=()=>turn(true);$('done').onclick=()=>turn(false);
 function draw(){
-  const ok=!!auth&&!!d&&!back;if(!ok)inSet=false;
-  $('reset').hidden=!back;$('login').hidden=!!auth||!!back;$('home').hidden=!ok||inSet;$('settings').hidden=!ok||!inSet;
+  const ok=!!auth&&!!d;if(!ok)inSet=false;
+  $('login').hidden=!!auth;$('home').hidden=!ok||inSet;$('settings').hidden=!ok||!inSet;
   $('gear').hidden=!ok||inSet;$('done').hidden=!ok||!inSet;$('title').textContent=inSet?'Settings':'Pets';$('msg').hidden=inSet;
-  if(back){$('msg').textContent='';return}
   if(!auth){$('msg').textContent='';return}
   if(!d){$('msg').textContent=down?'Can’t reach the checklist. Trying again.':'Loading…';return}
   const today=dayIn(d.tz),m=byDay();
   if(!pick||(pick===shownToday&&today!==shownToday)){pick=today;month=today.slice(0,7)}
   shownToday=today;
   const [n,due]=count(m,today);
-  $('msg').textContent=(n===due?'Everything is done today':n+' of '+due+' done today')+(down?'. No connection, so this may be old.':'');
+  $('msg').textContent=(n===due?'Everything is done today':n+' of '+due+' done today')+(down?'. Offline.':'');
   $('month').textContent=new Date(month+'-01T12:00').toLocaleDateString('en-US',{month:'long',year:'numeric'});
   $('next').disabled=month>=today.slice(0,7);$('prev').disabled=month<=step(today.slice(0,7),-12);
   const [y,k]=month.split('-').map(Number),lead=new Date(y,k-1,1).getDay(),len=new Date(y,k,0).getDate();
   $('cal').classList.toggle('short',lead+len<=35); // five rows or fewer: taller rows
-  $('cal').innerHTML=['Su','Mo','Tu','We','Th','Fr','Sa'].map(x=>`<small>${x}</small>`).join('')+'<span></span>'.repeat(lead)+Array.from({length:len},(_,i)=>{
+  const grid=['Su','Mo','Tu','We','Th','Fr','Sa'].map(x=>`<small>${x}</small>`).join('')+'<span></span>'.repeat(lead)+Array.from({length:len},(_,i)=>{
     const x=month+'-'+String(i+1).padStart(2,'0'),[c,of]=count(m,x);
     return `<button data-d="${x}" aria-current="${x===pick}" aria-label="${longDay(x)}, ${c} of ${of} done"${x>today?' disabled':''}><u class="${c===of?'all':c?'some':''}${x===today?' now':''}" style="--n:${c/of*5}">${i+1}</u></button>`}).join('');
+  if(grid!==calDrawn)$('cal').innerHTML=calDrawn=grid; // redrawing only on change keeps a tap in progress alive
   $('which').textContent=pick===today?'Today':longDay(pick);$('today').hidden=pick===today;
   const c=m[pick]||{},off=resting(c,m[before(pick)]?.[ALT]),when=t=>dayIn(d.tz,+t)===pick?clock(t,d.tz):'Done';
   const html=PETS.map(p=>`<section style="background:var(${p.bg})">${p.art}<div><h3>${p.name}</h3><div class="b">${p.items.map(([id])=>{const w=id.endsWith('food')?'Food':'Water',rest=off&&id===ALT,s=c[id]?when(c[id]):rest?(pick===today?'Not today':'Day off'):pick===today?'Not yet':'Not done';return `<button id="${id}" class="${rest?'off':''}" aria-pressed="${!!c[id]}" aria-label="${p.name}: ${w}, ${s}"><i>${TICK}</i><span><b>${w}</b><small>${s}</small></span></button>`}).join('')}</div></div></section>`).join('');
@@ -115,11 +94,11 @@ $('copy').onclick=copy;
 $('send').onclick=()=>{if(!navigator.share)return copy();navigator.share({title:'Pet checklist',url:link()}).catch(()=>{})};
 $('renew').onclick=async()=>{
   const had=!!d.key;if(had&&!confirm('Make a new link? The nanny’s current link will stop working right away, and you’ll need to send her the new one.'))return;
-  try{d.key=await call('pets_dad_newlink');kept.set('pets.dad',d);draw();$('linkmsg').textContent=had?'New link ready. The old one no longer works.':'Link ready. Tap Send link.'}catch{$('linkmsg').textContent='Couldn’t change the link. Check your connection.'}
+  try{const k=await call('pets_dad_newlink');saves++;d.key=k;kept.set('pets.dad',d);draw();alerts();$('linkmsg').textContent=had?'New link ready. The old one no longer works.':'Link ready. Tap Send link.'}catch{$('linkmsg').textContent='Couldn’t change the link. Check your connection and try again.';load()}
 };
 $('revoke').onclick=async()=>{
   if(!confirm('Turn off the nanny’s access? Her link will stop working right away. Your calendar stays, and you can make a new link any time.'))return;
-  try{await call('pets_dad_revoke');saves++;d.key=null;kept.set('pets.dad',d);draw();$('linkmsg').textContent='Done. Her link no longer works.';alerts()}catch{$('linkmsg').textContent='Couldn’t turn it off, so her link still works. Check your connection and try again.'}
+  try{await call('pets_dad_revoke');saves++;d.key=null;kept.set('pets.dad',d);draw();$('linkmsg').textContent='Done. Her link no longer works.';alerts()}catch{$('linkmsg').textContent='Couldn’t turn it off, so her link may still work. Check your connection and try again.';load()}
 };
 /* a fresh preview of her side every time */
 $('see').onclick=()=>{
@@ -159,8 +138,8 @@ $('on').onclick=async()=>{
 };
 $('test').onclick=async()=>{try{await tell(await sub());await call('pets_dad_test');$('alertmsg').textContent='Test sent. It should show up in a few seconds.'}catch{$('alertmsg').textContent='Couldn’t send a test. Check your connection.'}};
 const reminder=async()=>{
-  const was={remind:d.remind,hour:d.hour};d.remind=$('remind').checked;d.hour=+$('hour').value;$('remindmsg').textContent='';$('hourrow').hidden=!d.remind;
-  try{await call('pets_dad_remind',{is_on:d.remind,at_hour:d.hour});kept.set('pets.dad',d)}catch{Object.assign(d,was);$('hour').value=d.hour;$('remindmsg').textContent='Couldn’t save that. Check your connection.';draw()}
+  const was={remind:d.remind,hour:d.hour},want={remind:$('remind').checked,hour:+$('hour').value};Object.assign(d,want);$('remindmsg').textContent='';$('hourrow').hidden=!d.remind;
+  try{await call('pets_dad_remind',{is_on:want.remind,at_hour:want.hour});saves++;Object.assign(d,want);draw();kept.set('pets.dad',d)}catch{Object.assign(d,was);$('hour').value=d.hour;$('remindmsg').textContent='Couldn’t save that. Check your connection.';draw()}
 };
 $('remind').onchange=$('hour').onchange=reminder;
 $('out').onclick=async()=>{
@@ -169,8 +148,7 @@ $('out').onclick=async()=>{
   const a=auth?.a;forget();if(a)ask('/auth/v1/logout?scope=local',{},a).catch(()=>{});
 };
 /* ---- start ---- */
-offline('../',()=>!!back);
-if(backErr)$('err').textContent=backErr;
+offline('../',()=>wait.size>0||$('try').open||!!$('pass').value); // never reload in the middle of something
 draw();
 const fresh=async()=>{await load();await alerts()};
 fresh().then(async()=>{try{if(auth&&Notification.permission==='granted'){const s=await sub();if(s)await tell(s)}}catch{}});

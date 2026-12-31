@@ -111,3 +111,4 @@ button.off{opacity:.65}
 #try p{outline:0;margin:0;font-size:15px;line-height:1.3}
 #try #tried{width:auto;padding:8px 16px;font-size:16px;background:var(--ink);color:var(--bg)}
 #try iframe{flex:1;width:100%;border:0;background:var(--bg)}
+@media(max-width:359px){.day section{grid-template-columns:52px minmax(0,1fr);gap:12px}.mine .day button{padding:3px 6px;gap:6px}}
