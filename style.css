@@ -104,3 +104,4 @@ hr{border:0;border-top:2px solid var(--soft);margin:0}
 .mine .cal.short button{min-height:51px}
 .cal u{width:37px;height:37px}
 .month .note{margin:4px 0 0;font-size:14px}
+button.off{opacity:.65}

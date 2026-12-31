@@ -44,6 +44,12 @@ create or replace function private.pets_label(item text) returns text language s
   select case item when 'fish-food' then 'Fish fed' when 'hamster-food' then 'Coco fed' when 'hamster-water' then 'Coco has water'
     when 'dogcat-food' then 'Odie and Garfield fed' when 'dogcat-water' then 'Odie and Garfield have water' end $$;
 
+-- Coco eats every other day: the day after a feeding is a day off, unless the food was given anyway. Same rule as resting() in shared.js.
+create or replace function private.pets_off(d date) returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.pets_checks where day = d - 1 and item = 'hamster-food')
+     and not exists (select 1 from public.pets_checks where day = d and item = 'hamster-food') $$;
+revoke all on function private.pets_off(date) from public, anon, authenticated;
+
 -- an alert whenever a check really changes
 create or replace function private.pets_changed() returns trigger
 language plpgsql security definer set search_path = '' as $$
@@ -52,7 +58,7 @@ begin
   if current_setting('pets.quiet', true) = 'on' then return null; end if; -- the owner's own checks
   select * into c from public.pets_config;
   d := coalesce(new.day, old.day);
-  select 5 - count(*) into n from public.pets_checks where day = d;
+  select 5 - count(*) - private.pets_off(d)::int into n from public.pets_checks where day = d;
   late := case when d = (now() at time zone c.tz)::date then '' else to_char(d, 'FMDay') || ', ' end;
   if tg_op = 'INSERT' then
     perform private.pets_push(private.pets_label(new.item), late || to_char(new.at at time zone c.tz, 'FMHH12:MI AM') || '. ' ||
@@ -73,7 +79,8 @@ begin
   if not c.remind or c.reminded_on = t or extract(hour from now() at time zone c.tz) <> c.remind_hour then return; end if;
   select count(*), string_agg(x.say, ', ' order by x.o) into n, todo
     from (values (1,'fish-food','fish food'),(2,'hamster-food','Coco’s food'),(3,'hamster-water','Coco’s water'),(4,'dogcat-food','Odie and Garfield’s food'),(5,'dogcat-water','Odie and Garfield’s water')) x(o, item, say)
-   where not exists (select 1 from public.pets_checks k where k.day = t and k.item = x.item);
+   where not exists (select 1 from public.pets_checks k where k.day = t and k.item = x.item)
+     and not (x.item = 'hamster-food' and private.pets_off(t));
   if n = 0 then return; end if;
   perform private.pets_push(n || case when n = 1 then ' thing' else ' things' end || ' not checked off yet', upper(left(todo, 1)) || substr(todo, 2) || '.');
   update public.pets_config set reminded_on = t where id;
@@ -89,7 +96,7 @@ begin
   select * into c from public.pets_config where nanny_key = k;
   if not found then raise exception 'link' using errcode = '28000'; end if;
   t := (now() at time zone c.tz)::date;
-  return jsonb_build_object('tz', c.tz, 'day', t, 'checks',
+  return jsonb_build_object('tz', c.tz, 'day', t, 'last', (select max(day) from public.pets_checks where item = 'hamster-food' and day < t), 'checks',
     (select coalesce(jsonb_object_agg(item, floor(extract(epoch from at) * 1000)), '{}') from public.pets_checks where day = t));
 end $$;
 

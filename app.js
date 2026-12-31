@@ -15,24 +15,30 @@ function checks(){
   for(const o of box)if(o.day===day){if(o.done)c[o.item]??=o.at;else delete c[o.item]}
   return c;
 }
+const fedBefore=()=>{
+  const y=before(day),o=box.findLast(o=>o.day===y&&o.item===ALT);
+  return o?o.done:seen.day===y?!!seen.checks[ALT]:seen.last===y;
+};
 function draw(){
   day=now();
   $('date').textContent=longDay(day);
   $('list').hidden=!key||dead;
   $('list').style.display=!key||dead?'none':'contents';
   if(!key||dead){$('msg').textContent=dead?'This link has been turned off. If you still need it, ask for a new one.':'Open the link you were sent to see the checklist.';$('tip').hidden=true;return}
-  const c=checks();
+  const c=checks(),off=resting(c,fedBefore());
   for(const [id,,no] of items){
     $(id).setAttribute('aria-pressed',!!c[id]);
-    $(id).querySelector('small').textContent=c[id]?clock(c[id],seen.tz):no;
+    $(id).querySelector('small').textContent=c[id]?clock(c[id],seen.tz):off&&id===ALT?'Not today. Fed yesterday.':no;
+    $(id).classList.toggle('off',off&&id===ALT);
   }
-  const n=items.filter(([id])=>!c[id]).length;
+  const n=items.filter(([id])=>!c[id]&&!(off&&id===ALT)).length;
   $('msg').textContent=(n?n+' left today':'All done for today. Thank you!')+(box.length&&late?'. Waiting for internet to send.':'');
   $('tip').hidden=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 }
 function tap(id){
   if(day!==now()){draw();return} // midnight passed while this was open: show the new day first
-  const done=!checks()[id];
+  const c=checks(),done=!c[id];
+  if(done&&id===ALT&&resting(c,fedBefore())&&!confirm('Coco was fed yesterday and eats every other day. Check it off anyway?'))return;
   const i=box.findLastIndex(o=>o.item===id&&o.day===day);
   if(i>=0&&box[i]!==sending&&box[i].done!==done)box.splice(i,1); // not sent yet, so just take it back
   else box.push({item:id,day,done,at:Date.now()});
@@ -52,7 +58,7 @@ async function sync(){
         try{await rpc('pets_set',{k:key,item:o.item,day:o.day,done:o.done,at_ms:o.at})}
         catch(e){if(!(e.status===400))throw e} // too old to count: let it go
         box.shift();sending=null;
-        if(seen.day!==o.day&&o.day===day)seen={...seen,day:o.day,checks:{}};
+        if(seen.day!==o.day&&o.day===day)seen={...seen,last:seen.checks[ALT]?seen.day:seen.last,day:o.day,checks:{}};
         if(seen.day===o.day){if(o.done)seen.checks[o.item]??=o.at;else delete seen.checks[o.item]}
         save();kept.set('pets.seen',seen);
       }

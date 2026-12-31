@@ -53,13 +53,15 @@ async function load(){
 }
 const byDay=()=>{const m={};for(const [day,item,at] of d.checks)(m[day]??={})[item]=at;
   for(const w of wait.values()){const c=m[w.day]??={};if(w.done)c[w.item]??=w.at;else delete c[w.item]}return m};
+const count=(m,x)=>{const c=Object.keys(m[x]||{}).length;return [c,resting(m[x],m[before(x)]?.[ALT])?4:5]}; // done, and how many are due
 const step=(m,n)=>{const [y,k]=m.split('-').map(Number),x=new Date(y,k-1+n,1);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')};
 /* the owner's own checks: shown at once, taken back if they can't be saved */
 async function tap(id){
   const day=pick,k=day+id,today=dayIn(d.tz);
   if(today!==shownToday){draw();return} // midnight passed while this was open: show the new day first
   if(wait.has(k))return;
-  const done=!byDay()[day]?.[id];
+  const all=byDay(),done=!all[day]?.[id];
+  if(done&&id===ALT&&resting(all[day],all[before(day)]?.[ALT])&&!confirm('Coco was fed the day before and eats every other day. Check it off anyway?'))return;
   if(!done&&day!==today&&!confirm('Uncheck this for '+longDay(day)+'?'))return;
   const w={day,item:id,done,at:Date.now()};
   wait.set(k,w);$('daymsg').textContent='';draw();
@@ -84,18 +86,18 @@ function draw(){
   const today=dayIn(d.tz),m=byDay();
   if(!pick||(pick===shownToday&&today!==shownToday)){pick=today;month=today.slice(0,7)}
   shownToday=today;
-  const n=Object.keys(m[today]||{}).length;
-  $('msg').textContent=(n===5?'Everything is done today':n+' of 5 done today')+(down?'. No connection, so this may be old.':'');
+  const [n,due]=count(m,today);
+  $('msg').textContent=(n===due?'Everything is done today':n+' of '+due+' done today')+(down?'. No connection, so this may be old.':'');
   $('month').textContent=new Date(month+'-01T12:00').toLocaleDateString('en-US',{month:'long',year:'numeric'});
   $('next').disabled=month>=today.slice(0,7);$('prev').disabled=month<=step(today.slice(0,7),-12);
   const [y,k]=month.split('-').map(Number),lead=new Date(y,k-1,1).getDay(),len=new Date(y,k,0).getDate();
   $('cal').classList.toggle('short',lead+len<=35); // five rows or fewer: taller rows
   $('cal').innerHTML=['Su','Mo','Tu','We','Th','Fr','Sa'].map(x=>`<small>${x}</small>`).join('')+'<span></span>'.repeat(lead)+Array.from({length:len},(_,i)=>{
-    const x=month+'-'+String(i+1).padStart(2,'0'),c=Object.keys(m[x]||{}).length;
-    return `<button data-d="${x}" aria-current="${x===pick}" aria-label="${longDay(x)}, ${c} of 5 done"${x>today?' disabled':''}><u class="${c===5?'all':c?'some':''}${x===today?' now':''}" style="--n:${c}">${i+1}</u></button>`}).join('');
+    const x=month+'-'+String(i+1).padStart(2,'0'),[c,of]=count(m,x);
+    return `<button data-d="${x}" aria-current="${x===pick}" aria-label="${longDay(x)}, ${c} of ${of} done"${x>today?' disabled':''}><u class="${c===of?'all':c?'some':''}${x===today?' now':''}" style="--n:${c/of*5}">${i+1}</u></button>`}).join('');
   $('which').textContent=pick===today?'Today':longDay(pick);$('today').hidden=pick===today;
-  const c=m[pick]||{},when=t=>dayIn(d.tz,+t)===pick?clock(t,d.tz):'Done';
-  const html=PETS.map(p=>`<section style="background:var(${p.bg})">${p.art}<div><h3>${p.name}</h3><div class="b">${p.items.map(([id])=>{const w=id.endsWith('food')?'Food':'Water',s=c[id]?when(c[id]):pick===today?'Not yet':'Not done';return `<button id="${id}" aria-pressed="${!!c[id]}" aria-label="${p.name}: ${w}, ${s}"><i>${TICK}</i><span><b>${w}</b><small>${s}</small></span></button>`}).join('')}</div></div></section>`).join('');
+  const c=m[pick]||{},off=resting(c,m[before(pick)]?.[ALT]),when=t=>dayIn(d.tz,+t)===pick?clock(t,d.tz):'Done';
+  const html=PETS.map(p=>`<section style="background:var(${p.bg})">${p.art}<div><h3>${p.name}</h3><div class="b">${p.items.map(([id])=>{const w=id.endsWith('food')?'Food':'Water',rest=off&&id===ALT,s=c[id]?when(c[id]):rest?(pick===today?'Not today':'Day off'):pick===today?'Not yet':'Not done';return `<button id="${id}" class="${rest?'off':''}" aria-pressed="${!!c[id]}" aria-label="${p.name}: ${w}, ${s}"><i>${TICK}</i><span><b>${w}</b><small>${s}</small></span></button>`}).join('')}</div></div></section>`).join('');
   if(html!==drawn){const f=$('day').contains(document.activeElement)&&document.activeElement.id;$('day').innerHTML=drawn=html;if(f)$(f)?.focus({preventScroll:true})}
   const on=!!d.key;$('send').hidden=$('copy').hidden=$('revoke').hidden=!on;$('renew').textContent=on?'Make a new link':'Make a link';$('renew').classList.toggle('warn',on);
   $('linkwhy').textContent=on?'She opens it and taps. No sign-in. Send it only to her.':'Access is off. No link works right now, and only you can check things off. Need help again? Make a link and send it.';
