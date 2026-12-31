@@ -53,9 +53,13 @@ async function load(){
 const byDay=()=>{const m={};for(const [day,item,at] of d.checks)(m[day]??={})[item]=at;return m};
 const step=(m,n)=>{const [y,k]=m.split('-').map(Number),x=new Date(y,k-1+n,1);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')};
 /* ---- drawing ---- */
-let shownToday='';
+let shownToday='',inSet=false,wasAt=0;
+const turn=on=>{if(on)wasAt=scrollY;inSet=on;draw();scrollTo(0,on?0:wasAt);$(on?'done':'gear').focus({preventScroll:true})};
+$('gear').onclick=()=>turn(true);$('done').onclick=()=>turn(false);
 function draw(){
-  $('reset').hidden=!back;$('login').hidden=!!auth||!!back;$('home').hidden=!auth||!d||!!back;
+  const ok=!!auth&&!!d&&!back;if(!ok)inSet=false;
+  $('reset').hidden=!back;$('login').hidden=!!auth||!!back;$('home').hidden=!ok||inSet;$('settings').hidden=!ok||!inSet;
+  $('gear').hidden=!ok||inSet;$('done').hidden=!ok||!inSet;$('title').textContent=inSet?'Settings':'Pets';$('msg').hidden=inSet;
   if(back){$('msg').textContent='';return}
   if(!auth){$('msg').textContent='';return}
   if(!d){$('msg').textContent=down?'Can’t reach the checklist. Trying again.':'Loading…';return}
@@ -70,13 +74,14 @@ function draw(){
   $('cal').innerHTML=['Su','Mo','Tu','We','Th','Fr','Sa'].map(x=>`<small>${x}</small>`).join('')+'<span></span>'.repeat(lead)+Array.from({length:len},(_,i)=>{
     const x=month+'-'+String(i+1).padStart(2,'0'),c=Object.keys(m[x]||{}).length;
     return `<button data-d="${x}" aria-current="${x===pick}" aria-label="${longDay(x)}, ${c} of 5 done"${x>today?' disabled':''}><u class="${c===5?'all':c?'some':''}${x===today?' now':''}" style="--n:${c}">${i+1}</u></button>`}).join('');
-  $('which').textContent=(pick===today?'Today, ':'')+longDay(pick);
+  $('which').textContent=pick===today?'Today':longDay(pick);$('today').hidden=pick===today;
   const c=m[pick]||{};
-  $('day').innerHTML=PETS.map(p=>`<section style="background:var(${p.bg})">${p.art}<div><h3>${p.name}</h3><ul>${p.items.map(([id])=>`<li><span>${id.endsWith('food')?'Food':'Water'}</span><b>${c[id]?'Done at '+clock(c[id],d.tz):pick===today?'Not yet':'Not checked off'}</b></li>`).join('')}</ul></div></section>`).join('');
+  $('day').innerHTML=PETS.map(p=>`<section style="background:var(${p.bg})">${p.art}<div><h3>${title(p)}</h3><ul>${p.items.map(([id])=>`<li><span>${id.endsWith('food')?'Food':'Water'}</span><b>${c[id]?'Done at '+clock(c[id],d.tz):pick===today?'Not yet':'Not checked off'}</b></li>`).join('')}</ul></div></section>`).join('');
   if(document.activeElement!==$('hour'))$('hour').value=d.hour;
   $('remind').checked=d.remind;$('hourrow').hidden=!d.remind;
 }
-$('cal').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled){pick=b.dataset.d;draw();$('cal').querySelector(`[data-d="${pick}"]`).focus({preventScroll:true})}};
+$('cal').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled){pick=b.dataset.d;draw();$('cal').querySelector(`[data-d="${pick}"]`).focus({preventScroll:true});if($('which').getBoundingClientRect().top<0)$('which').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}};
+$('today').onclick=()=>{pick=dayIn(d.tz);month=pick.slice(0,7);draw()};
 $('prev').onclick=()=>{month=step(month,-1);draw()};$('next').onclick=()=>{month=step(month,1);draw()};
 $('hour').innerHTML=Array.from({length:12},(_,i)=>i+12).map(h=>`<option value="${h}">${h===12?12:h-12} PM</option>`).join('');
 /* ---- the nanny's link ---- */

@@ -41,8 +41,8 @@ begin
 end $$;
 
 create or replace function private.pets_label(item text) returns text language sql immutable set search_path = '' as $$
-  select case item when 'fish-food' then 'Fish fed' when 'hamster-food' then 'Hamster fed' when 'hamster-water' then 'Hamster has water'
-    when 'dogcat-food' then 'Dog and cat fed' when 'dogcat-water' then 'Dog and cat have water' end $$;
+  select case item when 'fish-food' then 'Fish fed' when 'hamster-food' then 'Coco fed' when 'hamster-water' then 'Coco has water'
+    when 'dogcat-food' then 'Odie and Garfield fed' when 'dogcat-water' then 'Odie and Garfield have water' end $$;
 
 -- an alert whenever a check really changes
 create or replace function private.pets_changed() returns trigger
@@ -71,7 +71,7 @@ begin
   t := (now() at time zone c.tz)::date;
   if not c.remind or c.reminded_on = t or extract(hour from now() at time zone c.tz) <> c.remind_hour then return; end if;
   select count(*), string_agg(x.say, ', ' order by x.o) into n, todo
-    from (values (1,'fish-food','fish food'),(2,'hamster-food','hamster food'),(3,'hamster-water','hamster water'),(4,'dogcat-food','dog and cat food'),(5,'dogcat-water','dog and cat water')) x(o, item, say)
+    from (values (1,'fish-food','fish food'),(2,'hamster-food','Coco’s food'),(3,'hamster-water','Coco’s water'),(4,'dogcat-food','Odie and Garfield’s food'),(5,'dogcat-water','Odie and Garfield’s water')) x(o, item, say)
    where not exists (select 1 from public.pets_checks k where k.day = t and k.item = x.item);
   if n = 0 then return; end if;
   perform private.pets_push(n || case when n = 1 then ' thing' else ' things' end || ' not checked off yet', upper(left(todo, 1)) || substr(todo, 2) || '.');

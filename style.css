@@ -76,3 +76,8 @@ input:focus-visible,select:focus-visible{outline:3px solid var(--ink);outline-of
 .note{font-size:15px}
 .note:empty{display:none}
 hr{border:0;border-top:2px solid var(--soft);margin:0}
+h2 small,h3 small{display:block;font-size:15px;font-weight:700;margin-top:2px;opacity:.85}
+.mine header{align-items:center}
+.mine #gear{width:46px;padding:0}
+#gear svg{width:25px;height:25px}
+.mine .bar #today{width:auto;padding:8px 14px;font-size:16px}
