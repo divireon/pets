@@ -1,0 +1,116 @@
+'use strict';
+/* The owner's side: calendar, alerts, and the nanny's link. */
+{
+let auth=kept.get('pets.auth'), d=auth&&kept.get('pets.dad'), pick='', month='', down=false, renewing=null;
+const all=PETS.flatMap(p=>p.items);
+/* ---- signing in ---- */
+const keep=j=>{auth={a:j.access_token,r:j.refresh_token,x:Date.now()+(j.expires_in||3600)*1000};kept.set('pets.auth',auth)};
+function forget(){auth=d=null;kept.set('pets.auth',null);kept.set('pets.dad',null);pick='';draw()}
+async function token(force){
+  if(!auth)throw {status:401};
+  if(!force&&auth.x-60000>Date.now())return auth.a;
+  return renewing??=ask('/auth/v1/token?grant_type=refresh_token',{refresh_token:auth.r}).then(j=>{keep(j);return j.access_token}).catch(e=>{if([400,401,403].includes(e.status))forget();throw e}).finally(()=>renewing=null);
+}
+async function call(n,b={}){
+  try{return await rpc(n,b,await token())}catch(e){if(e.status!==401||!auth)throw e;return rpc(n,b,await token(true))}
+}
+$('form').onsubmit=async e=>{
+  e.preventDefault();const b=$('form').querySelector('button');b.disabled=true;$('err').textContent='';
+  try{keep(await ask('/auth/v1/token?grant_type=password',{email:$('email').value.trim(),password:$('pass').value}));$('pass').value='';await load();draw();await alerts()}
+  catch(x){$('err').textContent=x.status===0?'No connection. Try again in a moment.':x.status===400?'That email or password isn’t right.':x.status===429?'Too many tries. Wait a minute, then try again.':'Couldn’t sign in. Try again.'}
+  b.disabled=false;
+};
+/* ---- data ---- */
+async function load(){
+  if(!auth)return;
+  try{d=await call('pets_dad');kept.set('pets.dad',d);down=false}
+  catch(e){if(e.code==='28000'){forget();$('err').textContent='This account can’t open the pet calendar.';return}down=true}
+  draw();
+}
+const byDay=()=>{const m={};for(const [day,item,at] of d.checks)(m[day]??={})[item]=at;return m};
+const step=(m,n)=>{const [y,k]=m.split('-').map(Number),x=new Date(y,k-1+n,1);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')};
+/* ---- drawing ---- */
+let shownToday='';
+function draw(){
+  $('login').hidden=!!auth;$('home').hidden=!auth||!d;
+  if(!auth){$('msg').textContent='';return}
+  if(!d){$('msg').textContent=down?'Can’t reach the checklist. Trying again.':'Loading…';return}
+  const today=dayIn(d.tz),m=byDay();
+  if(!pick||(pick===shownToday&&today!==shownToday)){pick=today;month=today.slice(0,7)}
+  shownToday=today;
+  const n=Object.keys(m[today]||{}).length;
+  $('msg').textContent=(n===5?'Everything is done today':n+' of 5 done today')+(down?'. No connection, so this may be old.':'');
+  $('month').textContent=new Date(month+'-01T12:00').toLocaleDateString('en-US',{month:'long',year:'numeric'});
+  $('next').disabled=month>=today.slice(0,7);$('prev').disabled=month<=step(today.slice(0,7),-12);
+  const [y,k]=month.split('-').map(Number),lead=new Date(y,k-1,1).getDay(),len=new Date(y,k,0).getDate();
+  $('cal').innerHTML=['Su','Mo','Tu','We','Th','Fr','Sa'].map(x=>`<small>${x}</small>`).join('')+'<span></span>'.repeat(lead)+Array.from({length:len},(_,i)=>{
+    const x=month+'-'+String(i+1).padStart(2,'0'),c=Object.keys(m[x]||{}).length;
+    return `<button data-d="${x}" aria-current="${x===pick}" aria-label="${longDay(x)}, ${c} of 5 done"${x>today?' disabled':''}><u class="${c===5?'all':c?'some':''}${x===today?' now':''}" style="--n:${c}">${i+1}</u></button>`}).join('');
+  $('which').textContent=(pick===today?'Today, ':'')+longDay(pick);
+  const c=m[pick]||{};
+  $('day').innerHTML=PETS.map(p=>`<section style="background:var(${p.bg})">${p.art}<div><h3>${p.name}</h3><ul>${p.items.map(([id])=>`<li><span>${id.endsWith('food')?'Food':'Water'}</span><b>${c[id]?'Done at '+clock(c[id],d.tz):pick===today?'Not yet':'Not checked off'}</b></li>`).join('')}</ul></div></section>`).join('');
+  if(document.activeElement!==$('hour'))$('hour').value=d.hour;
+  $('remind').checked=d.remind;$('hourrow').hidden=!d.remind;
+}
+$('cal').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled){pick=b.dataset.d;draw();$('cal').querySelector(`[data-d="${pick}"]`).focus({preventScroll:true})}};
+$('prev').onclick=()=>{month=step(month,-1);draw()};$('next').onclick=()=>{month=step(month,1);draw()};
+$('hour').innerHTML=Array.from({length:12},(_,i)=>i+12).map(h=>`<option value="${h}">${h===12?12:h-12} PM</option>`).join('');
+/* ---- the nanny's link ---- */
+const link=()=>new URL('../#'+d.key,location.href).href;
+const copy=async()=>{try{await navigator.clipboard.writeText(link());$('linkmsg').textContent='Copied.'}catch{$('linkmsg').textContent='Couldn’t copy. Try Send link.'}};
+$('copy').onclick=copy;
+$('send').onclick=()=>{if(!navigator.share)return copy();navigator.share({title:'Pet checklist',url:link()}).catch(()=>{})};
+$('renew').onclick=async()=>{
+  if(!confirm('Make a new link? The nanny’s current link will stop working right away, and you’ll need to send her the new one.'))return;
+  try{d.key=await call('pets_dad_newlink');kept.set('pets.dad',d);$('linkmsg').textContent='New link ready. The old one no longer works.'}catch{$('linkmsg').textContent='Couldn’t change the link. Check your connection.'}
+};
+/* ---- alerts ---- */
+const can='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+const installed=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+const raw=k=>Uint8Array.from(atob(k.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+const sub=async()=>can?(await worker)?.pushManager.getSubscription():null;
+const tell=s=>{const k=s.toJSON().keys;return call('pets_dad_alerts',{endpoint:s.endpoint,p256dh:k.p256dh,auth:k.auth})};
+async function alerts(){
+  if(!auth||!d)return;
+  let st='off';
+  if(ios&&!installed)st='install';else if(!can)st='none';else if(Notification.permission==='denied')st='blocked';
+  else if(Notification.permission==='granted'&&await sub().catch(()=>null))st='on';
+  $('nudge').hidden=!(st==='off'||st==='install');$('on').hidden=st!=='off';
+  $('why').textContent=st==='install'?'To get alerts, add this page to your Home Screen first: tap Share, then Add to Home Screen. Then open it from there.':'Get an alert each time the nanny checks something off.';
+  $('test').hidden=st!=='on';
+  $('alertmsg').textContent={on:'Alerts are on for this phone.',off:'Alerts are off for this phone.',install:'Alerts work once this is on your Home Screen.',none:'This browser can’t show alerts.',blocked:'Alerts are blocked. Turn them on in Settings, under Notifications, then Pets.'}[st];
+}
+$('on').onclick=async()=>{
+  $('on').disabled=true;
+  try{
+    if(await Notification.requestPermission()==='granted'){
+      const r=await worker;await navigator.serviceWorker.ready;
+      const s=await r.pushManager.getSubscription()||await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:raw(d.push)});
+      await tell(s);await call('pets_dad_test');
+    }
+    await alerts();
+  }catch{$('why').textContent='Alerts couldn’t be turned on. Check your connection and try again.'}
+  $('on').disabled=false;
+};
+$('test').onclick=async()=>{try{await tell(await sub());await call('pets_dad_test');$('alertmsg').textContent='Test sent. It should show up in a few seconds.'}catch{$('alertmsg').textContent='Couldn’t send a test. Check your connection.'}};
+const reminder=async()=>{
+  const was={remind:d.remind,hour:d.hour};d.remind=$('remind').checked;d.hour=+$('hour').value;$('remindmsg').textContent='';$('hourrow').hidden=!d.remind;
+  try{await call('pets_dad_remind',{is_on:d.remind,at_hour:d.hour});kept.set('pets.dad',d)}catch{Object.assign(d,was);$('hour').value=d.hour;$('remindmsg').textContent='Couldn’t save that. Check your connection.';draw()}
+};
+$('remind').onchange=$('hour').onchange=reminder;
+$('out').onclick=async()=>{
+  if(!confirm('Sign out? This phone will stop getting alerts.'))return;
+  try{const s=await sub();if(s){await call('pets_dad_alerts',{endpoint:s.endpoint,p256dh:null,auth:null}).catch(()=>{});await s.unsubscribe()}}catch{}
+  const a=auth?.a;forget();if(a)ask('/auth/v1/logout?scope=local',{},a).catch(()=>{});
+};
+/* ---- start ---- */
+offline('../');
+draw();
+const fresh=async()=>{await load();await alerts()};
+fresh().then(async()=>{try{if(auth&&Notification.permission==='granted'){const s=await sub();if(s)await tell(s)}}catch{}});
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='changed')load()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)fresh()});
+addEventListener('online',fresh);
+setInterval(()=>{if(!document.hidden)load()},30000);
+}

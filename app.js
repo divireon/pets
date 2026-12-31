@@ -1,0 +1,80 @@
+'use strict';
+/* The nanny's checklist. The private part of the link (after #) is the only key. Checks show at once,
+   wait on this phone if there is no internet, and go out in order. */
+{
+const found=()=>(/^#([0-9a-f]{36})$/.exec(location.hash)||[])[1];
+let key=found()||kept.get('pets.key'), seen=kept.get('pets.seen')||{tz:'America/Phoenix',day:'',checks:{}}, box=kept.get('pets.box')||[], sending=null, dead=false, late=false, running=false, again=false;
+const save=()=>kept.set('pets.box',box.length?box:null);
+const now=()=>dayIn(seen.tz);
+let day=now();
+$('list').innerHTML=PETS.map(p=>`<section style="background:var(${p.bg})">${p.art}<div><h2>${p.name}</h2><div class="b">${p.items.map(([id,yes])=>`<button id="${id}" aria-label="${p.name}: ${yes}"><i><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5l4 4 8-9"/></svg></i><span><b>${yes}</b><small></small></span></button>`).join('')}</div></div></section>`).join('');
+const items=PETS.flatMap(p=>p.items);
+/* what the server has, plus what is still waiting to go */
+function checks(){
+  const c=seen.day===day?{...seen.checks}:{};
+  for(const o of box)if(o.day===day){if(o.done)c[o.item]??=o.at;else delete c[o.item]}
+  return c;
+}
+function draw(){
+  day=now();
+  $('date').textContent=longDay(day);
+  $('list').hidden=!key||dead;
+  $('list').style.display=!key||dead?'none':'contents';
+  if(!key||dead){$('msg').textContent=dead?'This link has been turned off. Ask for the new one.':'Open the link you were sent to see the checklist.';$('tip').hidden=true;return}
+  const c=checks();
+  for(const [id,,no] of items){
+    $(id).setAttribute('aria-pressed',!!c[id]);
+    $(id).querySelector('small').textContent=c[id]?clock(c[id],seen.tz):no;
+  }
+  const n=items.filter(([id])=>!c[id]).length;
+  $('msg').textContent=(n?n+' left today':'All done for today. Thank you!')+(box.length&&late?'. Waiting for internet to send.':'');
+  $('tip').hidden=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+}
+function tap(id){
+  if(day!==now()){draw();return} // midnight passed while this was open: show the new day first
+  const done=!checks()[id];
+  const i=box.findLastIndex(o=>o.item===id&&o.day===day);
+  if(i>=0&&box[i]!==sending&&box[i].done!==done)box.splice(i,1); // not sent yet, so just take it back
+  else box.push({item:id,day,done,at:Date.now()});
+  save();draw();sync();
+}
+/* one at a time: send what is waiting, then read the list */
+async function sync(){
+  if(!key||dead)return;
+  if(running){again=true;return}
+  running=true;
+  const slow=setTimeout(()=>{late=true;draw()},4000);
+  try{
+    do{
+      again=false;
+      while(box.length){
+        const o=sending=box[0];
+        try{await rpc('pets_set',{k:key,item:o.item,day:o.day,done:o.done,at_ms:o.at})}
+        catch(e){if(!(e.status===400))throw e} // too old to count: let it go
+        box.shift();sending=null;
+        if(seen.day!==o.day&&o.day===day)seen={...seen,day:o.day,checks:{}};
+        if(seen.day===o.day){if(o.done)seen.checks[o.item]??=o.at;else delete seen.checks[o.item]}
+        save();kept.set('pets.seen',seen);
+      }
+      seen=await rpc('pets_list',{k:key});
+      kept.set('pets.seen',seen);
+    }while(again);
+    late=false;
+  }catch(e){
+    if(e?.code==='28000')dead=true;else late=true;
+  }finally{clearTimeout(slow);sending=null;running=false;draw()}
+}
+function start(){
+  const k=found();
+  if(k&&k!==kept.get('pets.key')){key=k;dead=false;kept.set('pets.key',k)}
+  if(key&&!k)history.replaceState(null,'','#'+key); // so adding to the Home Screen keeps the link
+  draw();sync();
+}
+for(const [id] of items)$(id).onclick=()=>tap(id);
+addEventListener('hashchange',start);
+addEventListener('online',sync);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){draw();sync()}});
+setInterval(()=>{if(day!==now())draw();if(!document.hidden||box.length)sync()},20000);
+start();
+offline('./',()=>!!box.length);
+}

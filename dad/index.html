@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Pets for Dad</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://tvvwqyplnhorvthrpelc.supabase.co; base-uri 'none'; form-action 'self'">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#17131f" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pets">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<link rel="icon" type="image/png" href="../icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="../style.css">
+</head><body class="dad">
+<header><h1>Pets</h1><p id="msg" role="status"></p></header>
+<main>
+<div class="pad" id="login" hidden><p>Sign in with your Gym Log email and password.</p>
+<form id="form"><label>Email<input id="email" type="email" autocomplete="username" required></label><label>Password<input id="pass" type="password" autocomplete="current-password" required></label><button class="main">Sign in</button><p class="note" id="err" role="alert"></p></form></div>
+<div id="home" hidden>
+<div class="pad" id="nudge" hidden><p id="why"></p><button class="main" id="on">Turn on alerts</button></div>
+<div class="pad"><div class="bar"><h2 id="month"></h2><span><button id="prev" aria-label="Month before">‹</button><button id="next" aria-label="Month after">›</button></span></div>
+<div class="cal" id="cal"></div><p class="note" style="margin:8px 0 0">Filled: all done. Orange ring: some done.</p></div>
+<div class="pad" style="padding-block:4px 10px"><h2 id="which" style="margin:0"></h2></div>
+<div class="day" id="day"></div>
+<div class="pad"><h2>The nanny’s link</h2><p>She opens it and taps. No sign-in. Send it only to her.</p><div class="row"><button class="main" id="send">Send link</button><button id="copy">Copy</button><button class="warn" id="renew">Make a new link</button></div><p class="note" id="linkmsg" role="status" style="margin:10px 0 0"></p></div><hr>
+<div class="pad"><h2>Alerts</h2><p class="note" id="alertmsg" role="status"></p><div class="row"><button id="test" hidden>Send a test</button></div>
+<label class="sw">Tell me if something isn’t checked off<input type="checkbox" id="remind"></label>
+<label class="sw" id="hourrow">At<select id="hour"></select></label><p class="note" id="remindmsg" role="status"></p></div><hr>
+<div class="pad"><button id="out">Sign out</button></div>
+</div></main>
+<script src="../shared.js"></script><script src="app.js"></script></body></html>
