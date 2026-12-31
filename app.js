@@ -3,8 +3,14 @@
    wait on this phone if there is no internet, and go out in order. */
 {
 const found=()=>(/^#([0-9a-f]{36})$/.exec(location.hash)||[])[1];
+/* #try is the owner's preview, shown inside the calendar page: starts from today's real list, sends and saves nothing */
+const trying=location.hash==='#try';
 let key=found()||kept.get('pets.key'), seen=kept.get('pets.seen')||{tz:'America/Phoenix',day:'',checks:{}}, box=kept.get('pets.box')||[], sending=null, dead=false, late=false, running=false, again=false;
-const save=()=>kept.set('pets.box',box.length?box:null);
+if(trying){
+  const d=kept.get('pets.dad')||{tz:'America/Phoenix',checks:[]},t=dayIn(d.tz);
+  key='try';box=[];seen={tz:d.tz,day:t,checks:Object.fromEntries(d.checks.filter(c=>c[0]===t).map(c=>[c[1],c[2]])),last:d.checks.filter(c=>c[1]===ALT&&c[0]<t).map(c=>c[0]).sort().at(-1)};
+}
+const save=()=>trying||kept.set('pets.box',box.length?box:null);
 const now=()=>dayIn(seen.tz);
 let day=now();
 $('list').innerHTML=PETS.map(p=>`<section style="background:var(${p.bg})">${p.art}<div><h2>${p.name}</h2><div class="b">${p.items.map(([id,yes])=>`<button id="${id}" aria-label="${p.name}: ${yes}"><i>${TICK}</i><span><b>${yes}</b><small></small></span></button>`).join('')}</div></div></section>`).join('');
@@ -33,7 +39,7 @@ function draw(){
   }
   const n=items.filter(([id])=>!c[id]&&!(off&&id===ALT)).length;
   $('msg').textContent=(n?n+' left today':'All done for today. Thank you!')+(box.length&&late?'. Waiting for internet to send.':'');
-  $('tip').hidden=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+  $('tip').hidden=trying||navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 }
 function tap(id){
   if(day!==now()){draw();return} // midnight passed while this was open: show the new day first
@@ -46,7 +52,7 @@ function tap(id){
 }
 /* one at a time: send what is waiting, then read the list */
 async function sync(){
-  if(!key||dead)return;
+  if(!key||dead||trying)return;
   if(running){again=true;return}
   running=true;
   const slow=setTimeout(()=>{late=true;draw()},4000);
@@ -71,6 +77,7 @@ async function sync(){
   }finally{clearTimeout(slow);sending=null;running=false;draw()}
 }
 function start(){
+  if(trying){draw();return}
   const k=found();
   if(k&&k!==kept.get('pets.key')){key=k;dead=false;kept.set('pets.key',k)}
   if(key&&!k)history.replaceState(null,'','#'+key); // so adding to the Home Screen keeps the link
@@ -82,5 +89,5 @@ addEventListener('online',sync);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){draw();sync()}});
 setInterval(()=>{if(day!==now())draw();if(!document.hidden||box.length)sync()},20000);
 start();
-offline('./',()=>!!box.length);
+if(!trying)offline('./',()=>!!box.length);
 }

@@ -121,6 +121,13 @@ $('revoke').onclick=async()=>{
   if(!confirm('Turn off the nanny’s access? Her link will stop working right away. Your calendar stays, and you can make a new link any time.'))return;
   try{await call('pets_dad_revoke');saves++;d.key=null;kept.set('pets.dad',d);draw();$('linkmsg').textContent='Done. Her link no longer works.';alerts()}catch{$('linkmsg').textContent='Couldn’t turn it off, so her link still works. Check your connection and try again.'}
 };
+/* a fresh preview of her side every time */
+$('see').onclick=()=>{
+  const f=document.createElement('iframe');f.title='The nanny’s side';f.src='../#try';
+  $('try').querySelector('iframe')?.remove();$('try').append(f);$('try').showModal();
+};
+$('tried').onclick=()=>$('try').close();
+$('try').onclose=()=>{if(!$('try').open)$('try').querySelector('iframe')?.remove()}; // this can arrive late, after it was opened again
 /* ---- alerts ---- */
 const can='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);

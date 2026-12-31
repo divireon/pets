@@ -29,10 +29,11 @@
 <div class="cal" id="cal"></div><p class="note">Filled: all done. Orange ring: some done.</p></div>
 </div>
 <div id="settings" hidden>
-<div class="pad"><h2>The nanny’s link</h2><p id="linkwhy"></p><div class="row"><button class="main" id="send">Send link</button><button id="copy">Copy</button><button class="warn" id="renew">Make a new link</button><button class="warn" id="revoke">Turn off access</button></div><p class="note" id="linkmsg" role="status" style="margin:10px 0 0"></p></div><hr>
+<div class="pad"><h2>The nanny’s link</h2><p id="linkwhy"></p><div class="row"><button class="main" id="send">Send link</button><button id="copy">Copy</button><button class="warn" id="renew">Make a new link</button><button class="warn" id="revoke">Turn off access</button><button id="see">See her side</button></div><p class="note" id="linkmsg" role="status" style="margin:10px 0 0"></p></div><hr>
 <div class="pad"><h2>Alerts</h2><p class="note" id="alertmsg" role="status"></p><div class="row"><button id="test" hidden>Send a test</button></div>
 <label class="sw">Tell me if something isn’t checked off<input type="checkbox" id="remind"></label>
 <label class="sw" id="hourrow">At<select id="hour"></select></label><p class="note" id="remindmsg" role="status"></p></div><hr>
 <div class="pad"><button id="out">Sign out</button></div>
 </div></main>
+<dialog id="try" aria-label="The nanny’s side"><div class="bar"><p><b>The nanny’s side</b><br>Just a test. Nothing is saved.</p><button id="tried">Done</button></div></dialog>
 <script src="../shared.js"></script><script src="app.js"></script></body></html>
