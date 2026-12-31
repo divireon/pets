@@ -1,8 +1,8 @@
 'use strict';
 // Bump the number with every release: that is what makes phones fetch the new version.
 // Only pets-* copies are ever deleted: other apps on the same github.io address share this storage.
-const NAME='pets-1.2.1';
-const FILES=['index.html','app.js','shared.js','style.css','calendar/index.html','calendar/app.js','calendar/manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'];
+const NAME='pets-1.2.2';
+const FILES=['index.html','app.js','shared.js','style.css','calendar/index.html','calendar/app.js','calendar/manifest.webmanifest','pets-180.png','pets-192.png','pets-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(NAME).then(c=>c.addAll(FILES.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('pets-')&&n!==NAME).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
@@ -15,7 +15,7 @@ self.addEventListener('fetch',e=>{
 self.addEventListener('push',e=>{
   let d={};try{d=e.data.json()}catch{}
   e.waitUntil(Promise.all([
-    self.registration.showNotification(d.title||'Pets',{body:d.body||'',icon:'icon-192.png',badge:'icon-192.png'}),
+    self.registration.showNotification(d.title||'Pets',{body:d.body||'',icon:'pets-192.png',badge:'pets-192.png'}),
     self.clients.matchAll({type:'window'}).then(w=>w.forEach(c=>c.postMessage('changed')))]));
 });
 self.addEventListener('notificationclick',e=>{

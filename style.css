@@ -73,7 +73,6 @@ input:focus-visible,select:focus-visible{outline:3px solid var(--ink);outline-of
 .note{font-size:15px}
 .note:empty{display:none}
 hr{border:0;border-top:2px solid var(--soft);margin:0}
-h2 small,h3 small{display:block;font-size:15px;font-weight:700;margin-top:2px;opacity:.85}
 .mine header{align-items:center}
 .mine #gear{width:46px;padding:0}
 #gear svg{width:25px;height:25px}
@@ -89,7 +88,6 @@ h2 small,h3 small{display:block;font-size:15px;font-weight:700;margin-top:2px;op
 .day section:last-of-type{padding-bottom:10px}
 .day section>svg{height:70px}
 .day h3{margin:0 0 7px;line-height:1.2}
-.day h3 small{display:inline;margin:0 0 0 7px}
 .day .b{grid-template-columns:1fr 1fr;gap:8px}
 .mine .day button{background:var(--card);width:100%;min-height:48px;padding:3px 10px;gap:9px;justify-content:flex-start;border-radius:13px}
 .mine .day [aria-pressed=true]{background:var(--ink)}

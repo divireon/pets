@@ -7,7 +7,7 @@ let key=found()||kept.get('pets.key'), seen=kept.get('pets.seen')||{tz:'America/
 const save=()=>kept.set('pets.box',box.length?box:null);
 const now=()=>dayIn(seen.tz);
 let day=now();
-$('list').innerHTML=PETS.map(p=>`<section style="background:var(${p.bg})">${p.art}<div><h2>${title(p)}</h2><div class="b">${p.items.map(([id,yes])=>`<button id="${id}" aria-label="${p.name}: ${yes}"><i>${TICK}</i><span><b>${yes}</b><small></small></span></button>`).join('')}</div></div></section>`).join('');
+$('list').innerHTML=PETS.map(p=>`<section style="background:var(${p.bg})">${p.art}<div><h2>${p.name}</h2><div class="b">${p.items.map(([id,yes])=>`<button id="${id}" aria-label="${p.name}: ${yes}"><i>${TICK}</i><span><b>${yes}</b><small></small></span></button>`).join('')}</div></div></section>`).join('');
 const items=PETS.flatMap(p=>p.items);
 /* what the server has, plus what is still waiting to go */
 function checks(){
