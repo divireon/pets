@@ -81,3 +81,24 @@ h2 small,h3 small{display:block;font-size:15px;font-weight:700;margin-top:2px;op
 .mine #gear{width:46px;padding:0}
 #gear svg{width:25px;height:25px}
 .mine .bar #today{width:auto;padding:8px 14px;font-size:16px}
+/* today and a six-row month fit one iPhone 18 Pro screen (402 x 778 between the status bar and home bar) */
+.mine header{padding-top:calc(8px + env(safe-area-inset-top,0px));padding-bottom:4px;gap:0 14px;flex-wrap:nowrap}
+.mine h1{font-size:28px}
+.mine #msg{flex:1;font-size:15px}
+.mine #gear,.mine #done{order:2;margin-left:auto}
+.mine .top{padding-block:0}
+.mine .top .bar{min-height:46px;margin:0}
+.day section{grid-template-columns:72px minmax(0,1fr);padding-block:11px}
+.day section:last-of-type{padding-bottom:11px}
+.day section>svg{height:63px}
+.day h3{margin:0 0 2px}
+.day h3 small{display:inline;margin:0 0 0 7px}
+.day ul{display:flex;flex-wrap:wrap;gap:0 20px}
+.day li{padding:0;gap:7px}
+.mine .month{padding-block:8px 6px}
+.mine .month .bar{margin:0}
+.cal{gap:0 3px}
+.cal small{padding:2px 0}
+.mine .cal button{min-height:44px;padding:3px}
+.cal u{width:37px;height:37px}
+.month .note{margin:4px 0 0;font-size:14px}

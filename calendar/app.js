@@ -76,7 +76,7 @@ function draw(){
     return `<button data-d="${x}" aria-current="${x===pick}" aria-label="${longDay(x)}, ${c} of 5 done"${x>today?' disabled':''}><u class="${c===5?'all':c?'some':''}${x===today?' now':''}" style="--n:${c}">${i+1}</u></button>`}).join('');
   $('which').textContent=pick===today?'Today':longDay(pick);$('today').hidden=pick===today;
   const c=m[pick]||{};
-  $('day').innerHTML=PETS.map(p=>`<section style="background:var(${p.bg})">${p.art}<div><h3>${title(p)}</h3><ul>${p.items.map(([id])=>`<li><span>${id.endsWith('food')?'Food':'Water'}</span><b>${c[id]?'Done at '+clock(c[id],d.tz):pick===today?'Not yet':'Not checked off'}</b></li>`).join('')}</ul></div></section>`).join('');
+  $('day').innerHTML=PETS.map(p=>`<section style="background:var(${p.bg})">${p.art}<div><h3>${title(p)}</h3><ul>${p.items.map(([id])=>`<li><span>${id.endsWith('food')?'Food':'Water'}</span><b>${c[id]?clock(c[id],d.tz):pick===today?'Not yet':'Not done'}</b></li>`).join('')}</ul></div></section>`).join('');
   if(document.activeElement!==$('hour'))$('hour').value=d.hour;
   $('remind').checked=d.remind;$('hourrow').hidden=!d.remind;
 }
