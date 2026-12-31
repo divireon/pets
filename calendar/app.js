@@ -89,6 +89,7 @@ function draw(){
   $('month').textContent=new Date(month+'-01T12:00').toLocaleDateString('en-US',{month:'long',year:'numeric'});
   $('next').disabled=month>=today.slice(0,7);$('prev').disabled=month<=step(today.slice(0,7),-12);
   const [y,k]=month.split('-').map(Number),lead=new Date(y,k-1,1).getDay(),len=new Date(y,k,0).getDate();
+  $('cal').classList.toggle('short',lead+len<=35); // five rows or fewer: taller rows
   $('cal').innerHTML=['Su','Mo','Tu','We','Th','Fr','Sa'].map(x=>`<small>${x}</small>`).join('')+'<span></span>'.repeat(lead)+Array.from({length:len},(_,i)=>{
     const x=month+'-'+String(i+1).padStart(2,'0'),c=Object.keys(m[x]||{}).length;
     return `<button data-d="${x}" aria-current="${x===pick}" aria-label="${longDay(x)}, ${c} of 5 done"${x>today?' disabled':''}><u class="${c===5?'all':c?'some':''}${x===today?' now':''}" style="--n:${c}">${i+1}</u></button>`}).join('');
