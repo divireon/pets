@@ -1,14 +1,14 @@
 'use strict';
 // Bump the number with every release: that is what makes phones fetch the new version.
 // Only pets-* copies are ever deleted: other apps on the same github.io address share this storage.
-const NAME='pets-1.0.1';
-const FILES=['index.html','app.js','shared.js','style.css','dad/index.html','dad/app.js','dad/manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'];
+const NAME='pets-1.0.2';
+const FILES=['index.html','app.js','shared.js','style.css','calendar/index.html','calendar/app.js','calendar/manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(NAME).then(c=>c.addAll(FILES.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('pets-')&&n!==NAME).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
   const r=e.request,u=new URL(r.url);
   if(r.method!=='GET'||u.origin!==location.origin)return;
-  const want=r.mode==='navigate'?(u.pathname.includes('/dad')?'dad/index.html':'index.html'):r;
+  const want=r.mode==='navigate'?(u.pathname.includes('/calendar')?'calendar/index.html':'index.html'):r;
   e.respondWith(caches.open(NAME).then(c=>c.match(want,{ignoreSearch:true})).then(x=>x||fetch(r)));
 });
 // iPhone requires every push to show something, so always show one.
@@ -20,5 +20,5 @@ self.addEventListener('push',e=>{
 });
 self.addEventListener('notificationclick',e=>{
   e.notification.close();
-  e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(w=>{const c=w.find(x=>x.url.includes('/dad'));return c?c.focus():self.clients.openWindow('dad/')}));
+  e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(w=>{const c=w.find(x=>x.url.includes('/calendar'));return c?c.focus():self.clients.openWindow('calendar/')}));
 });

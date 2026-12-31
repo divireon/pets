@@ -32,23 +32,23 @@ button small{font-size:14px}
 .tip{margin:0;padding:12px max(5vw,16px) calc(14px + env(safe-area-inset-bottom,0px));font-size:15px}
 .stop{padding:24px max(5vw,16px);font-size:18px;max-width:34em}
 /* the owner's side */
-.dad{display:block;padding-bottom:env(safe-area-inset-bottom,0px)}
-.dad main{max-width:720px;margin:auto}
+.mine{display:block;padding-bottom:env(safe-area-inset-bottom,0px)}
+.mine main{max-width:720px;margin:auto}
 .pad{padding:18px max(5vw,16px)}
 .pad h2{margin:0 0 6px;font-size:21px}
 .pad p{margin:0 0 10px}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
 .bar h2{margin:0}
 .bar span{display:flex;gap:8px}
-.dad button{width:auto;min-height:46px;justify-content:center;border-radius:14px;background:var(--soft);font-weight:800}
-.dad button.main{background:var(--ink);color:var(--bg)}
-.dad .bar button{width:46px;padding:0;font-size:24px;line-height:1}
-.dad button.warn{color:var(--bad)}
+.mine button{width:auto;min-height:46px;justify-content:center;border-radius:14px;background:var(--soft);font-weight:800}
+.mine button.main{background:var(--ink);color:var(--bg)}
+.mine .bar button{width:46px;padding:0;font-size:24px;line-height:1}
+.mine button.warn{color:var(--bad)}
 :root{--soft:light-dark(#f0ecf6,#2c2538);--bad:light-dark(#b3203f,#ff9aae)}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}
 .cal small{font-size:13px;padding:4px 0}
-.dad .cal button{background:none;padding:3px;min-height:48px;border-radius:14px;width:100%;font-weight:700}
-.dad .cal button[aria-current=true]{background:var(--soft)}
+.mine .cal button{background:none;padding:3px;min-height:48px;border-radius:14px;width:100%;font-weight:700}
+.mine .cal button[aria-current=true]{background:var(--soft)}
 .cal u{text-decoration:none;display:grid;place-items:center;width:38px;height:38px;border-radius:50%}
 .cal .some{background:radial-gradient(circle,var(--in,var(--bg)) 15px,transparent 15.7px),conic-gradient(var(--duo2) calc(var(--n)*20%),var(--line) 0)}
 .cal [aria-current=true] .some{--in:var(--soft)}
